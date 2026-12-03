@@ -22,6 +22,7 @@ import 'package:woori_piece/features/home/rewind_page.dart';
 import 'package:woori_piece/features/map/view/mini_puzzle_map.dart';
 import 'package:woori_piece/features/map/view/puzzle_map.dart';
 import 'package:woori_piece/features/refresh/refresh_providers.dart';
+import 'package:woori_piece/features/push/push_settings_page.dart';
 import 'package:woori_piece/features/scan/realtime_sync.dart';
 import 'package:woori_piece/features/scan/scan_providers.dart';
 import 'package:woori_piece/features/scan/trip_candidates.dart';
@@ -77,6 +78,7 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        pushRegistrationProvider.overrideWith((ref) {}),
         realtimeSyncProvider.overrideWith((ref) {}),
         sharedPreferencesProvider.overrideWithValue(prefs),
         appStageProvider.overrideWithValue(stage),

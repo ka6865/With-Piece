@@ -7,6 +7,7 @@ import 'auth_repository.dart';
 import 'comment_repository.dart';
 import 'couple_repository.dart';
 import 'photo_library_repository.dart';
+import 'push_repository.dart';
 import 'refresh_repository.dart';
 import 'report_repository.dart';
 import 'region_cover_repository.dart';
@@ -54,4 +55,11 @@ final refreshRepositoryProvider = Provider<RefreshRepository>(
 
 final regionCoverRepositoryProvider = Provider<RegionCoverRepository>(
   (ref) => RegionCoverRepository(ref.watch(supabaseClientProvider)),
+);
+
+final pushRepositoryProvider = Provider<PushRepository>(
+  (ref) => PushRepository(
+    ref.watch(supabaseClientProvider),
+    ref.watch(sharedPreferencesProvider),
+  ),
 );

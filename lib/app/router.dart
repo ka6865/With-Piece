@@ -18,6 +18,7 @@ import '../features/refresh/refresh_page.dart';
 import '../features/scan/photo_sharing_page.dart';
 import '../features/trip/manual_trip_page.dart';
 import '../features/trip/trip_candidates_page.dart';
+import '../features/push/push_settings_page.dart';
 import 'app_shell.dart';
 
 // 테스트가 시작 위치를 바꿀 수 있게 provider로 둔다
@@ -124,6 +125,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings/accounts',
         builder: (_, _) => const AccountLinksPage(),
+      ),
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (_, _) => const PushSettingsPage(),
       ),
     ],
   );

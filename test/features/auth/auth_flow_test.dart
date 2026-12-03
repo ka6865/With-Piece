@@ -12,6 +12,7 @@ import 'package:woori_piece/core/result/result.dart';
 import 'package:woori_piece/data/repositories/repository_providers.dart';
 import 'package:woori_piece/features/auth/auth_state.dart';
 import 'package:woori_piece/data/repositories/couple_repository.dart';
+import 'package:woori_piece/features/push/push_settings_page.dart';
 import 'package:woori_piece/features/scan/realtime_sync.dart';
 import 'package:woori_piece/core/supabase/supabase_providers.dart';
 import 'package:woori_piece/map_data/map_asset.dart';
@@ -65,6 +66,7 @@ Future<ProviderContainer> pumpApp(
       appStageProvider.overrideWith((ref) => ref.watch(controller)),
       sessionProvider.overrideWith((ref) => sessions ?? Stream.value(null)),
       currentCoupleProvider.overrideWith((ref) async => couple),
+      pushRegistrationProvider.overrideWith((ref) {}),
       realtimeSyncProvider.overrideWith((ref) {
         onRealtimeStart?.call();
       }),

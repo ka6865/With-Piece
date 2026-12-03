@@ -2,6 +2,7 @@ import Flutter
 import ImageIO
 import Photos
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -9,7 +10,38 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // 앱을 보고 있을 때도 상대 소식 배너를 띄운다
+    UNUserNotificationCenter.current().delegate = self
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // 알림 권한을 받으면 APNs 기기 토큰을 16진 문자열로 돌려준다. 거절하면 nil이다
+  private var pendingPushResult: FlutterResult?
+
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    pendingPushResult?(deviceToken.map { String(format: "%02x", $0) }.joined())
+    pendingPushResult = nil
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    pendingPushResult?(FlutterError(code: "push_register", message: error.localizedDescription, details: nil))
+    pendingPushResult = nil
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    completionHandler([.banner, .list, .sound])
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -38,6 +70,28 @@ import UIKit
           } completionHandler: { success, error in
             if success { result(nil) }
             else { result(FlutterError(code: "photo_save", message: error?.localizedDescription, details: nil)) }
+          }
+        }
+      }
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PushRegistration") {
+      let channel = FlutterMethodChannel(
+        name: "kr.wooripiece/push", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard call.method == "register" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) {
+          granted, _ in
+          DispatchQueue.main.async {
+            guard granted else {
+              result(nil)
+              return
+            }
+            self?.pendingPushResult?(nil)
+            self?.pendingPushResult = result
+            UIApplication.shared.registerForRemoteNotifications()
           }
         }
       }

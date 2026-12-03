@@ -18,6 +18,9 @@ import 'comments.dart';
 import 'photo_grid.dart';
 import 'pinch_columns.dart';
 import '../../core/ui_confirm.dart';
+import '../../map_data/map_asset_loader.dart';
+import '../scan/progress.dart';
+import 'share_card.dart';
 
 // 여행 상세. 사진 추가·지우기(내 사진만), 조각 보정, 제목, 표지(설계 8.4)
 class TripDetailPage extends ConsumerWidget {
@@ -86,6 +89,28 @@ class TripDetailPage extends ConsumerWidget {
       appBar: AppBar(
         title: Text(trip.title),
         actions: [
+          if (!readOnly && scope != null && trip.status == TripStatus.confirmed)
+            IconButton(
+              tooltip: '조각 카드 공유',
+              icon: const Icon(Icons.ios_share),
+              onPressed: () async {
+                final asset = await ref.read(regionMapAssetProvider.future);
+                final home = await ref.read(
+                  scopedHomeRegionIdsProvider(scope).future,
+                );
+                if (!context.mounted) return;
+                await showShareCard(
+                  context,
+                  asset: asset,
+                  title: trip.title,
+                  regionNames: [
+                    for (final id in trip.regionIds) names[id] ?? id,
+                  ],
+                  tripRegionIds: trip.regionIds.toSet(),
+                  filledRegionIds: filledRegionIds(trips.value!, home),
+                );
+              },
+            ),
           if (!readOnly)
             IconButton(
               tooltip: '제목 바꾸기',
