@@ -7,6 +7,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/result/result.dart';
+import 'push_repository.dart';
 
 class AuthRepository {
   const AuthRepository(this._client, this._prefs);
@@ -126,5 +127,15 @@ class AuthRepository {
     };
   }
 
-  Future<Result<void>> signOut() => guard(() => _client.auth.signOut());
+  Future<Result<void>> signOut() => guard(() async {
+    // 다음 사람이 이 기기에서 앞사람의 알림을 받지 않게 토큰을 먼저 지운다. 실패해도 로그아웃한다
+    final pushToken = _prefs.getString(PushRepository.tokenKey);
+    if (pushToken != null) {
+      try {
+        await _client.from('push_devices').delete().eq('token', pushToken);
+      } catch (_) {}
+      await _prefs.remove(PushRepository.tokenKey);
+    }
+    await _client.auth.signOut();
+  });
 }

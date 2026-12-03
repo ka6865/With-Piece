@@ -20,6 +20,7 @@ import 'package:woori_piece/features/auth/auth_state.dart';
 import 'package:woori_piece/features/map/view/national_map_page.dart';
 import 'package:woori_piece/features/map/view/province_map_page.dart';
 import 'package:woori_piece/features/map/view/puzzle_map.dart';
+import 'package:woori_piece/features/push/push_settings_page.dart';
 import 'package:woori_piece/features/scan/realtime_sync.dart';
 import 'package:woori_piece/features/scan/scan_providers.dart';
 import 'package:woori_piece/features/scan/trip_candidates.dart';
@@ -108,6 +109,7 @@ class _Fixture {
           File('assets/map/regions_v1.json').readAsStringSync(),
         ),
       ),
+      pushRegistrationProvider.overrideWith((ref) {}),
       realtimeSyncProvider.overrideWith((ref) {}),
       tripCandidatesProvider.overrideWith((ref) async => []),
       signedUrlCacheProvider.overrideWithValue(

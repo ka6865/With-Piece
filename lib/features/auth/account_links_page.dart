@@ -134,6 +134,11 @@ class _AccountLinksPageState extends ConsumerState<AccountLinksPage> {
                 },
               ),
             ListTile(
+              title: const Text('알림'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/notifications'),
+            ),
+            ListTile(
               title: const Text('지난 기록'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/archive'),

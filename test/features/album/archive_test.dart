@@ -13,6 +13,7 @@ import 'package:woori_piece/data/repositories/signed_url_cache.dart';
 import 'package:woori_piece/data/repositories/trip_repository.dart';
 import 'package:woori_piece/features/album/album_providers.dart';
 import 'package:woori_piece/features/auth/auth_state.dart';
+import 'package:woori_piece/features/push/push_settings_page.dart';
 import 'package:woori_piece/features/scan/realtime_sync.dart';
 import 'package:woori_piece/features/scan/trip_candidates.dart';
 import 'package:woori_piece/map_data/map_asset.dart';
@@ -32,6 +33,7 @@ Future<void> pumpApp(WidgetTester tester, String location) async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(testPrefs),
+        pushRegistrationProvider.overrideWith((ref) {}),
         realtimeSyncProvider.overrideWith((ref) {}),
         appStageProvider.overrideWithValue(AppStage.needsCouple),
         initialLocationProvider.overrideWithValue(location),
