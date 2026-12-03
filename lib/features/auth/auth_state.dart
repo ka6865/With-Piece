@@ -88,5 +88,9 @@ final identitiesProvider = FutureProvider.family<List<UserIdentity>, String>((
   userId,
 ) async {
   if (ref.watch(sessionUserIdProvider) != userId) return const [];
+  // 외부 브라우저에서 연결을 마치면 같은 사용자 ID로 새 세션이 돌아온다.
+  ref.watch(
+    sessionProvider.select((session) => session.value?.user.identities),
+  );
   return (await ref.watch(authRepositoryProvider).identities()).valueOrThrow;
 });
