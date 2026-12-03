@@ -71,6 +71,15 @@ App Store Connect에는 별도로 생성한 테스트 계정을 등록한다. �
 `deno test --no-lock supabase/functions/apple-lifecycle_test.mjs`와
 `node --test supabase/functions/daily-cleanup/index_test.mjs`로 서버 로직을 검증한다.
 
+## 푸시 알림
+
+상대의 행동(연결, 사진, 글, 함께 간 곳, 계정 삭제 요청)을 트리거가 `private.push_outbox`에 쌓고, `pg_cron`이 30초마다 `push-dispatch` 함수를 불러 APNs로 보낸다(설계 12.3). 환경마다 아래를 설정한다.
+
+- Vault: `select vault.create_secret('https://<ref>.supabase.co/functions/v1/push-dispatch', 'push_dispatch_url');` 인증은 `daily_cleanup_token`을 같이 쓴다.
+- Edge Secrets: `APNS_KEY_ID`(TZK377NJU9), `APNS_PRIVATE_KEY_BASE64`(키체인 `Woori Piece APNs`의 값). `APPLE_TEAM_ID`, `APPLE_NATIVE_CLIENT_ID`는 Apple 계정 처리와 같이 쓴다.
+- 함수 배포: `supabase functions deploy push-dispatch`
+- 서버 로직 검증: `npx deno@2 test --no-lock supabase/functions/push_test.mjs`
+
 ## 무료 사진 한도
 
 사진은 커플마다 두 사람 합산 1,000장까지 올릴 수 있다. `photos` INSERT 트리거가 같은 커플의 등록을 advisory lock으로 직렬화해 현재 장수를 세고, 한도 이상이면 `photo_limit_exceeded`로 거부한다. 지우면 그만큼 다시 올릴 수 있고, 아카이브된 이전 커플의 사진은 세지 않는다. 사용량은 계정 설정에 `photo_usage()` RPC 값으로 표시하며, 업로드 화면은 90% 이상일 때 남은 장수를 안내한다.
