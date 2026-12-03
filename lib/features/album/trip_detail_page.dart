@@ -103,7 +103,9 @@ class TripDetailPage extends ConsumerWidget {
                   context,
                   asset: asset,
                   title: trip.title,
-                  regionNames: [for (final id in trip.regionIds) names[id] ?? id],
+                  regionNames: [
+                    for (final id in trip.regionIds) names[id] ?? id,
+                  ],
                   tripRegionIds: trip.regionIds.toSet(),
                   filledRegionIds: filledRegionIds(trips.value!, home),
                 );

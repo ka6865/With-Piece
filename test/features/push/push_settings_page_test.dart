@@ -44,8 +44,10 @@ void main() {
     await tester.tap(find.widgetWithText(SwitchListTile, '글'));
     await tester.pumpAndSettle();
 
-    expect(repo.saved, [<PushKind>{}, {PushKind.comments}]);
+    expect(repo.saved, [
+      <PushKind>{},
+      {PushKind.comments},
+    ]);
     expect(tester.widget<SwitchListTile>(photos).value, isTrue);
   });
-
 }

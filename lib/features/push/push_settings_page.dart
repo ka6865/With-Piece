@@ -13,8 +13,8 @@ final pushRegistrationProvider = Provider<void>((ref) {
 });
 
 final mutedPushKindsProvider = FutureProvider.autoDispose<Set<PushKind>>(
-  (ref) async => (await ref.watch(pushRepositoryProvider).mutedKinds())
-      .valueOrThrow,
+  (ref) async =>
+      (await ref.watch(pushRepositoryProvider).mutedKinds()).valueOrThrow,
 );
 
 const pushKindLabels = {
@@ -35,9 +35,9 @@ class PushSettingsPage extends ConsumerWidget {
       final next = on ? ({...current}..remove(kind)) : {...current, kind};
       final result = await ref.read(pushRepositoryProvider).setMutedKinds(next);
       if (result is Err && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('알림 설정을 바꾸지 못했어요')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('알림 설정을 바꾸지 못했어요')));
       }
       ref.invalidate(mutedPushKindsProvider);
     }

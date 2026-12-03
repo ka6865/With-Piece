@@ -60,7 +60,8 @@ class _ShareCardSheetState extends State<_ShareCardSheet> {
     try {
       final box = context.findRenderObject() as RenderBox?;
       final boundary =
-          _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          _boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 3);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
@@ -81,9 +82,9 @@ class _ShareCardSheetState extends State<_ShareCardSheet> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('카드를 공유하지 못했어요')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('카드를 공유하지 못했어요')));
       }
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -114,13 +115,18 @@ class _ShareCardSheetState extends State<_ShareCardSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('이번에 채운 조각', style: text.labelLarge?.copyWith(color: scheme.primary)),
+                    Text(
+                      '이번에 채운 조각',
+                      style: text.labelLarge?.copyWith(color: scheme.primary),
+                    ),
                     const SizedBox(height: 4),
                     Text(widget.title, style: text.titleLarge),
                     const SizedBox(height: 4),
                     Text(
                       widget.regionNames.join(' · '),
-                      style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      style: text.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
@@ -143,7 +149,9 @@ class _ShareCardSheetState extends State<_ShareCardSheet> {
                     const SizedBox(height: 8),
                     Text(
                       '우리들의 조각',
-                      style: text.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      style: text.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

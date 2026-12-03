@@ -51,7 +51,9 @@ class PushRepository {
   Future<Result<void>> setMutedKinds(Set<PushKind> kinds) => guard(() async {
     await _client.rpc(
       'set_push_muted_kinds',
-      params: {'p_kinds': [for (final k in kinds) k.name]},
+      params: {
+        'p_kinds': [for (final k in kinds) k.name],
+      },
     );
   });
 }

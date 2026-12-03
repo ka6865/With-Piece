@@ -37,13 +37,25 @@ void main() {
 
     final card = find.byKey(const Key('share-card'));
     expect(card, findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('속초 바다')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('속초시 · 양양군')), findsOneWidget);
     expect(
-      find.descendant(of: card, matching: find.text('조각 2개를 채웠어요 · 전국 3 / ${regions.features.length}')),
+      find.descendant(of: card, matching: find.text('속초 바다')),
       findsOneWidget,
     );
-    expect(find.descendant(of: card, matching: find.byType(Image)), findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.text('속초시 · 양양군')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.text('조각 2개를 채웠어요 · 전국 3 / ${regions.features.length}'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(Image)),
+      findsNothing,
+    );
     expect(find.text('공유하기'), findsOneWidget);
   });
 }
