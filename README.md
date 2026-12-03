@@ -44,6 +44,18 @@ flutter build ios --release --dart-define-from-file=env/prod.json
 `DEV_SOLO`를 넣지 않는다. 넣지 않으면 초대 코드 BGMS가 일반 코드로 처리된다(설계 13.1).
 개발용 빌드는 `env/cloud.json`(개발 프로젝트, `DEV_SOLO`=true)을 쓴다.
 
+App Store Connect 업로드는 Xcode의 Apple ID 로그인 대신 API 키(App Manager, 키 ID `K3S32SHDTR`)로 한다. 로그인 만료와 2단계 인증에 영향을 받지 않는다. 키 원본은 키체인 `Woori Piece ASC API`에 base64로 있고, 업로드할 때만 임시 파일로 꺼냈다가 지운다. `ios/ExportOptions.plist`는 `method`=`app-store-connect`, `destination`=`upload`, `teamID`=`5GWA9MF48H`다.
+
+```bash
+KEY=$(mktemp -t asc).p8
+security find-generic-password -s 'Woori Piece ASC API' -a K3S32SHDTR -w | base64 -d > "$KEY"
+xcodebuild -exportArchive -archivePath build/ios/archive/<이름>.xcarchive \
+  -exportOptionsPlist ios/ExportOptions.plist -exportPath "$(mktemp -d)" -allowProvisioningUpdates \
+  -authenticationKeyPath "$KEY" -authenticationKeyID K3S32SHDTR \
+  -authenticationKeyIssuerID a59fb5b1-556d-4c5b-8866-2d934c09b987
+rm -P "$KEY"
+```
+
 아카이브를 만든 뒤 Sentry에 디버그 심볼을 올린다. 설정은 `pubspec.yaml`의 `sentry:` 절이고, 토큰은 키체인
 `sentry-auth-token`(org:ci 범위)에 있다. `build/` 아래의 dSYM과 바이너리를 올리므로 아카이브를 `build/`에 둔다.
 
