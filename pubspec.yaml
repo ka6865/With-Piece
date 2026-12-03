@@ -58,6 +58,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  sentry_dart_plugin: 3.6.0
 flutter:
 
   # The following line ensures that the Material Icons font is
@@ -99,3 +100,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# 릴리즈 빌드 뒤 `dart run sentry_dart_plugin`으로 디버그 심볼만 올린다. 토큰은 SENTRY_AUTH_TOKEN 환경변수로 받는다
+sentry:
+  org: bgms
+  project: woori-piece
+  upload_debug_symbols: true
+  upload_source_maps: false
+  upload_sources: false

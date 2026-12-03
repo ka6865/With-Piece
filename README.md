@@ -44,6 +44,15 @@ flutter build ios --release --dart-define-from-file=env/prod.json
 `DEV_SOLO`를 넣지 않는다. 넣지 않으면 초대 코드 BGMS가 일반 코드로 처리된다(설계 13.1).
 개발용 빌드는 `env/cloud.json`(개발 프로젝트, `DEV_SOLO`=true)을 쓴다.
 
+아카이브를 만든 뒤 Sentry에 디버그 심볼을 올린다. 설정은 `pubspec.yaml`의 `sentry:` 절이고, 토큰은 키체인
+`sentry-auth-token`(org:ci 범위)에 있다. `build/` 아래의 dSYM과 바이너리를 올리므로 아카이브를 `build/`에 둔다.
+
+```bash
+SENTRY_AUTH_TOKEN=$(security find-generic-password -s sentry-auth-token -a woori-piece -w) dart run sentry_dart_plugin
+```
+
+App Store 업로드 때 나오는 `Sentry.framework` dSYM 누락 경고는 미리 빌드된 Sentry 바이너리 때문이며 Apple 쪽 크래시 보고에만 영향이 있다.
+
 대상 Supabase 프로젝트의 Apple 제공자와 수동 계정 연결을 설정하고, Apple Client IDs에
 기존 웹 Services ID와 iOS Bundle ID를 순서대로 넣는다. 아래 Apple 계정 처리 함수를 설정한 뒤
 빌드에 `--dart-define=APPLE_SIGN_IN_ENABLED=true`를 추가하거나 환경 JSON에
