@@ -4,6 +4,7 @@
 // 3) 만료된 초대와 오래된 초대 시도 기록을 지운다
 // Storage 삭제가 실패해도 DB 메타데이터와 경로를 보존해 다음 실행에서 재시도한다.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { configuredAppleClientSecret, decryptRefreshToken, revokeAppleToken } from "../_shared/apple-lifecycle.ts";
 
 const BUCKET = "photos";
 const BATCH = 500;
@@ -45,8 +46,22 @@ Deno.serve(async (req) => {
     const purged = await supabase.rpc("purge_expired_users");
     if (purged.error) throw purged.error;
     for (const row of purged.data as { user_id: string; object_paths: string[] }[]) {
-      let phase = "expired_storage";
+      let phase = "expired_apple";
       try {
+        const credentials = await supabase.rpc("apple_credentials_for_deletion", {
+          p_user_id: row.user_id,
+        });
+        if (credentials.error) throw new Error("apple_credentials_unavailable");
+        if (credentials.data.length > 0) {
+          const clientId = Deno.env.get("APPLE_NATIVE_CLIENT_ID")!;
+          const secret = await configuredAppleClientSecret(clientId);
+          for (const { apple_subject, ciphertext } of credentials.data) {
+            const token = await decryptRefreshToken(ciphertext, row.user_id, apple_subject,
+              Deno.env.get("APPLE_TOKEN_ENCRYPTION_KEY")!);
+            await revokeAppleToken(token, clientId, secret);
+          }
+        }
+        phase = "expired_storage";
         await removeAll(row.object_paths);
         phase = "expired_finalize";
         const { error: finalizeError } = await supabase.rpc("finalize_expired_user", {
@@ -58,7 +73,7 @@ Deno.serve(async (req) => {
         if (error) throw error;
         expiredSucceeded++;
       } catch (error) {
-        logFailure(phase, error, row.user_id);
+        logFailure(phase, phase === "expired_apple" ? "apple_revocation_pending" : error, row.user_id);
         expiredFailed++;
       }
     }

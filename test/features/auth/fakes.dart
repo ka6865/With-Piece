@@ -6,8 +6,11 @@ import 'package:woori_piece/data/repositories/couple_repository.dart';
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.identityCount = 1});
 
-  final int identityCount;
+  int identityCount;
   int signOutCalls = 0;
+  final signInCalls = <OAuthProvider>[];
+  final linkCalls = <OAuthProvider>[];
+  final reviewSignInCalls = <({String email, String password})>[];
 
   @override
   OAuthProvider? get lastProvider => null;
@@ -16,10 +19,22 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> rememberProvider(OAuthProvider provider) async {}
 
   @override
-  Future<Result<void>> signIn(OAuthProvider provider) async => const Ok(null);
+  Future<Result<void>> signIn(OAuthProvider provider) async {
+    signInCalls.add(provider);
+    return const Ok(null);
+  }
 
   @override
-  Future<Result<void>> link(OAuthProvider provider) async => const Ok(null);
+  Future<Result<void>> signInForReview(String email, String password) async {
+    reviewSignInCalls.add((email: email, password: password));
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> link(OAuthProvider provider) async {
+    linkCalls.add(provider);
+    return const Ok(null);
+  }
 
   @override
   Future<Result<List<UserIdentity>>> identities() async => Ok([

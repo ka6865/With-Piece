@@ -428,3 +428,6 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # 호출자는 함수 안에서 service role 키로 확인한다(index.ts)
 [functions.daily-cleanup]
 verify_jwt = false
+
+[functions.apple-account]
+verify_jwt = false
