@@ -62,6 +62,12 @@ App Store Connect에는 별도로 생성한 테스트 계정을 등록한다. �
 `deno test --no-lock supabase/functions/apple-lifecycle_test.mjs`와
 `node --test supabase/functions/daily-cleanup/index_test.mjs`로 서버 로직을 검증한다.
 
+## 무료 사진 한도
+
+사진은 커플마다 두 사람 합산 1,000장까지 올릴 수 있다. `photos` INSERT 트리거가 같은 커플의 등록을 advisory lock으로 직렬화해 현재 장수를 세고, 한도 이상이면 `photo_limit_exceeded`로 거부한다. 지우면 그만큼 다시 올릴 수 있고, 아카이브된 이전 커플의 사진은 세지 않는다. 사용량은 계정 설정에 `photo_usage()` RPC 값으로 표시하며, 업로드 화면은 90% 이상일 때 남은 장수를 안내한다.
+
+기본값은 `private.photo_quota_defaults`, 커플별 예외는 `private.couple_photo_quota_overrides`에 있다. 둘 다 클라이언트 정책이 없어 SQL로만 바꾸며, 앱 업데이트 없이 바로 적용된다.
+
 ## 비교할 기록 선택
 
 미승인 사진 스캔 결과는 폰에만 저장한다. 비교를 승인한 날짜·지역·장수만 서버에 저장하며, 기기를 바꿔도 기존 승인은 유지된다.
