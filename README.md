@@ -49,6 +49,9 @@ flutter build ios --release --dart-define-from-file=env/prod.json
 빌드에 `--dart-define=APPLE_SIGN_IN_ENABLED=true`를 추가하거나 환경 JSON에
 `"APPLE_SIGN_IN_ENABLED": true`를 넣는다.
 
+심사용 TestFlight 빌드에는 `--dart-define=REVIEW_SIGN_IN_ENABLED=true`를 추가한다.
+App Store Connect에는 별도로 생성한 테스트 계정을 등록한다. 계정과 비밀번호를 빌드 설정에 넣지 않는다.
+
 ### Apple 계정 처리
 
 - DB 마이그레이션 적용 후 `apple-account`와 `daily-cleanup` 함수를 배포한다.

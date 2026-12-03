@@ -97,6 +97,32 @@ void main() {
     expect(find.text('카카오로 시작하기'), findsOneWidget);
   });
 
+  testWidgets('심사용 로그인은 활성화한 빌드에서만 접속 정보를 전달한다', (tester) async {
+    final auth = FakeAuthRepository();
+    await pumpApp(tester, stage: AppStage.signedOut, auth: auth);
+    final launch = find.text('심사용 로그인');
+    if (!const bool.fromEnvironment('REVIEW_SIGN_IN_ENABLED')) {
+      expect(launch, findsNothing);
+      return;
+    }
+    await tester.tap(launch);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, '이메일'),
+      ' reviewer@example.com ',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, '비밀번호'),
+      'test-password',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '로그인'));
+    await tester.pumpAndSettle();
+    expect(auth.reviewSignInCalls, [
+      (email: 'reviewer@example.com', password: 'test-password'),
+    ]);
+    expect(auth.signInCalls, isEmpty);
+  });
+
   testWidgets('Apple 버튼은 활성화한 빌드에서 Apple 로그인을 시작한다', (tester) async {
     final auth = FakeAuthRepository();
     await pumpApp(tester, stage: AppStage.signedOut, auth: auth);

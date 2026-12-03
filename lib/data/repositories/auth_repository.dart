@@ -15,6 +15,9 @@ class AuthRepository {
     OAuthProvider.kakao,
     if (bool.fromEnvironment('APPLE_SIGN_IN_ENABLED')) OAuthProvider.apple,
   ];
+  static const reviewSignInEnabled = bool.fromEnvironment(
+    'REVIEW_SIGN_IN_ENABLED',
+  );
   static const callbackUrl = 'kr.wooripiece.wooripiece://login-callback';
   static const _lastProviderKey = 'last_provider';
   // 앱 안 브라우저(SFSafariViewController)는 콜백 딥링크로 이동해도 스스로 닫히지 않는다.
@@ -44,6 +47,13 @@ class AuthRepository {
       authScreenLaunchMode: _launchMode,
     );
   });
+
+  Future<Result<void>> signInForReview(String email, String password) async {
+    if (!reviewSignInEnabled) return const Err(AppError.validation);
+    return guard(() async {
+      await _client.auth.signInWithPassword(email: email, password: password);
+    });
+  }
 
   // 로그인된 세션에 신원을 더한다. signInWithOAuth를 쓰면 새 계정으로 갈라진다(설계 10.2)
   Future<Result<void>> link(OAuthProvider provider) => guard(() async {

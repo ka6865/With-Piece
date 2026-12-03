@@ -10,6 +10,7 @@ class FakeAuthRepository implements AuthRepository {
   int signOutCalls = 0;
   final signInCalls = <OAuthProvider>[];
   final linkCalls = <OAuthProvider>[];
+  final reviewSignInCalls = <({String email, String password})>[];
 
   @override
   OAuthProvider? get lastProvider => null;
@@ -20,6 +21,12 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<Result<void>> signIn(OAuthProvider provider) async {
     signInCalls.add(provider);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<void>> signInForReview(String email, String password) async {
+    reviewSignInCalls.add((email: email, password: password));
     return const Ok(null);
   }
 
