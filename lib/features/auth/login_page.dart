@@ -42,6 +42,13 @@ class LoginPage extends ConsumerWidget {
               const SizedBox(height: 48),
               for (final provider in providers) ...[
                 FilledButton(
+                  style: provider == OAuthProvider.apple
+                      ? FilledButton.styleFrom(
+                          backgroundColor: Colors.black,
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.zero,
+                        )
+                      : null,
                   onPressed: () async {
                     final result = await auth.signIn(provider);
                     if (result is Err && context.mounted) {
@@ -50,7 +57,14 @@ class LoginPage extends ConsumerWidget {
                       );
                     }
                   },
-                  child: Text('${providerLabels[provider]}로 시작하기'),
+                  child: provider == OAuthProvider.apple
+                      ? Image.asset(
+                          'assets/auth/apple-sign-in-ko.png',
+                          width: 240,
+                          height: 44,
+                          semanticLabel: 'Apple로 로그인',
+                        )
+                      : Text('${providerLabels[provider]}로 시작하기'),
                 ),
                 if (provider == last)
                   const Padding(

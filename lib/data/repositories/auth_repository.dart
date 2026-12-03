@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/result/result.dart';
@@ -6,8 +11,10 @@ import '../../core/result/result.dart';
 class AuthRepository {
   const AuthRepository(this._client, this._prefs);
 
-  // Apple은 4단계에서 이 목록에 더한다. 화면은 목록만 보고 버튼을 만든다(설계 10장)
-  static const providers = [OAuthProvider.kakao];
+  static const providers = [
+    OAuthProvider.kakao,
+    if (bool.fromEnvironment('APPLE_SIGN_IN_ENABLED')) OAuthProvider.apple,
+  ];
   static const callbackUrl = 'kr.wooripiece.wooripiece://login-callback';
   static const _lastProviderKey = 'last_provider';
   // 앱 안 브라우저(SFSafariViewController)는 콜백 딥링크로 이동해도 스스로 닫히지 않는다.
@@ -28,6 +35,9 @@ class AuthRepository {
 
   Future<Result<void>> signIn(OAuthProvider provider) => guard(() async {
     await rememberProvider(provider);
+    if (provider == OAuthProvider.apple && _usesNativeApple) {
+      return _authenticateApple();
+    }
     await _client.auth.signInWithOAuth(
       provider,
       redirectTo: callbackUrl,
@@ -36,13 +46,62 @@ class AuthRepository {
   });
 
   // 로그인된 세션에 신원을 더한다. signInWithOAuth를 쓰면 새 계정으로 갈라진다(설계 10.2)
-  Future<Result<void>> link(OAuthProvider provider) => guard(
-    () => _client.auth.linkIdentity(
+  Future<Result<void>> link(OAuthProvider provider) => guard(() async {
+    if (provider == OAuthProvider.apple && _usesNativeApple) {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) throw const AuthException('Session missing');
+      return _authenticateApple(linkTo: userId);
+    }
+    await _client.auth.linkIdentity(
       provider,
       redirectTo: callbackUrl,
       authScreenLaunchMode: _launchMode,
-    ),
-  );
+    );
+  });
+
+  static bool get _usesNativeApple =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<void> _authenticateApple({String? linkTo}) async {
+    final nonce = _client.auth.generateRawNonce();
+    final AuthorizationCredentialAppleID credential;
+    try {
+      credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [AppleIDAuthorizationScopes.email],
+        nonce: sha256.convert(utf8.encode(nonce)).toString(),
+      );
+    } on SignInWithAppleAuthorizationException catch (error) {
+      if (error.code == AuthorizationErrorCode.canceled) return;
+      rethrow;
+    }
+    final idToken = credential.identityToken;
+    if (idToken == null || credential.authorizationCode.isEmpty) {
+      throw const AuthException('Incomplete Apple credentials');
+    }
+    if (linkTo != null && _client.auth.currentUser?.id != linkTo) {
+      throw const AuthException('Session changed');
+    }
+    final response = linkTo == null
+        ? await _client.auth.signInWithIdToken(
+            provider: OAuthProvider.apple,
+            idToken: idToken,
+            nonce: nonce,
+          )
+        : await _client.auth.linkIdentityWithIdToken(
+            provider: OAuthProvider.apple,
+            idToken: idToken,
+            nonce: nonce,
+          );
+    final session = response.session;
+    if (session == null || (linkTo != null && session.user.id != linkTo)) {
+      throw const AuthException('Unexpected Apple session');
+    }
+    await _client.functions.invoke(
+      'apple-account',
+      headers: {'Authorization': 'Bearer ${session.accessToken}'},
+      body: {'code': credential.authorizationCode},
+    );
+  }
 
   Future<Result<List<UserIdentity>>> identities() =>
       guard(() => _client.auth.getUserIdentities());

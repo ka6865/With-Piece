@@ -40,9 +40,24 @@ Kakao 로그인을 로컬에서 쓰려면 `supabase/.env`에 `SUPABASE_AUTH_EXTE
 flutter build ios --release --dart-define-from-file=env/prod.json
 ```
 
-`env/prod.json`(gitignore)은 출시용 프로젝트의 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`만 둔다.
+`env/prod.json`(gitignore)에 출시용 프로젝트의 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`를 둔다.
 `DEV_SOLO`를 넣지 않는다. 넣지 않으면 초대 코드 BGMS가 일반 코드로 처리된다(설계 13.1).
 개발용 빌드는 `env/cloud.json`(개발 프로젝트, `DEV_SOLO`=true)을 쓴다.
+
+대상 Supabase 프로젝트의 Apple 제공자와 수동 계정 연결을 설정하고, Apple Client IDs에
+기존 웹 Services ID와 iOS Bundle ID를 순서대로 넣는다. 아래 Apple 계정 처리 함수를 설정한 뒤
+빌드에 `--dart-define=APPLE_SIGN_IN_ENABLED=true`를 추가하거나 환경 JSON에
+`"APPLE_SIGN_IN_ENABLED": true`를 넣는다.
+
+### Apple 계정 처리
+
+- DB 마이그레이션 적용 후 `apple-account`와 `daily-cleanup` 함수를 배포한다.
+- 두 함수가 사용하는 Edge Secrets에 `APPLE_NATIVE_CLIENT_ID`, `APPLE_WEB_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_BASE64`, `APPLE_TOKEN_ENCRYPTION_KEY`를 등록한다. 마지막 값은 별도로 생성한 32바이트 키의 Base64다. 두 키는 앱과 저장소에 두지 않으며, 보관된 토큰을 복호화하는 데 같은 암호화 키가 필요하다.
+- Apple 기본 App ID의 서버 알림 주소에 `https://<project-ref>.supabase.co/functions/v1/apple-account`를 설정한다. 이 함수는 Apple 알림의 서명을 확인하고, 앱 호출은 Supabase 사용자 세션으로 검증한다.
+- iPhone에서 Apple 첫 로그인과 기존 카카오 계정 연결을 확인한다. 테스트 계정에서 계정 삭제 일정이 만료됐을 때 Apple 철회가 먼저 실행되는지 확인한다. 토큰이 없는 이전 계정은 기존 삭제 절차를 수행하며 Apple 설정의 수동 연결 해제 방법을 안내한다.
+
+`deno test --no-lock supabase/functions/apple-lifecycle_test.mjs`와
+`node --test supabase/functions/daily-cleanup/index_test.mjs`로 서버 로직을 검증한다.
 
 ## 비교할 기록 선택
 

@@ -133,7 +133,13 @@ class _AccountLinksPageState extends ConsumerState<AccountLinksPage> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
               onTap: () async {
-                if (!await _confirmDeletion(context) || !context.mounted) {
+                if (!await _confirmDeletion(
+                      context,
+                      hasApple: value.any(
+                        (identity) => identity.provider == 'apple',
+                      ),
+                    ) ||
+                    !context.mounted) {
                   return;
                 }
                 // 요청 중 화면을 떠나도 상태를 갱신하도록 컨테이너를 미리 잡는다
@@ -183,15 +189,19 @@ class _AccountLinksPageState extends ConsumerState<AccountLinksPage> {
 }
 
 // 결과를 그대로 적고 확인받는다. 상대 화면의 기록도 함께 사라진다(설계 14.1)
-Future<bool> _confirmDeletion(BuildContext context) async =>
+Future<bool> _confirmDeletion(
+  BuildContext context, {
+  required bool hasApple,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('계정을 삭제할까요?'),
-        content: const Text(
+        content: Text(
           '지금 커플 연결이 끊기고 내 위치 기록은 바로 지워져요. '
           '30일 뒤에는 함께한 여행과 사진이 상대 화면에서도 사라져요. '
-          '그 전에 다시 로그인하면 삭제를 취소할 수 있어요.',
+          '그 전에 다시 로그인하면 삭제를 취소할 수 있어요.'
+          '${hasApple ? '\n\n삭제가 끝난 뒤에도 Apple에 이 앱이 표시되면, iPhone 설정의 Apple 계정에서 Apple로 로그인 → 우리들의 조각 → 사용 중단을 선택해 주세요.' : ''}',
         ),
         actions: [
           TextButton(

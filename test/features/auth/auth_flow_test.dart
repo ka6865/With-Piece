@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show OAuthProvider, Session, User;
 import 'package:woori_piece/app/app.dart';
 import 'package:woori_piece/app/router.dart';
+import 'package:woori_piece/core/result/result.dart';
 import 'package:woori_piece/data/repositories/repository_providers.dart';
 import 'package:woori_piece/features/auth/auth_state.dart';
 import 'package:woori_piece/data/repositories/couple_repository.dart';
@@ -41,6 +45,7 @@ Future<ProviderContainer> pumpApp(
   required AppStage stage,
   String location = '/',
   FakeAuthRepository? auth,
+  Stream<Session?>? sessions,
   FakeCoupleRepository? coupleRepository,
   Couple? couple,
   void Function()? onRealtimeStart,
@@ -58,7 +63,7 @@ Future<ProviderContainer> pumpApp(
       sharedPreferencesProvider.overrideWithValue(prefs),
       sessionUserIdProvider.overrideWithValue('me'),
       appStageProvider.overrideWith((ref) => ref.watch(controller)),
-      sessionProvider.overrideWith((ref) => Stream.value(null)),
+      sessionProvider.overrideWith((ref) => sessions ?? Stream.value(null)),
       currentCoupleProvider.overrideWith((ref) async => couple),
       realtimeSyncProvider.overrideWith((ref) {
         onRealtimeStart?.call();
@@ -90,6 +95,73 @@ void main() {
   testWidgets('세션이 없으면 로그인 화면', (tester) async {
     await pumpApp(tester, stage: AppStage.signedOut);
     expect(find.text('카카오로 시작하기'), findsOneWidget);
+  });
+
+  testWidgets('Apple 버튼은 활성화한 빌드에서 Apple 로그인을 시작한다', (tester) async {
+    final auth = FakeAuthRepository();
+    await pumpApp(tester, stage: AppStage.signedOut, auth: auth);
+    final button = find.bySemanticsLabel('Apple로 로그인');
+    if (!const bool.fromEnvironment('APPLE_SIGN_IN_ENABLED')) {
+      expect(button, findsNothing);
+      return;
+    }
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    expect(auth.signInCalls, [OAuthProvider.apple]);
+    expect(auth.linkCalls, isEmpty);
+  });
+
+  testWidgets('카카오 계정 설정의 Apple 버튼은 현재 계정에 연결한다', (tester) async {
+    final auth = FakeAuthRepository();
+    await pumpApp(
+      tester,
+      stage: AppStage.needsCouple,
+      location: '/settings/accounts',
+      auth: auth,
+    );
+    final button = find.text('Apple 연결');
+    if (!const bool.fromEnvironment('APPLE_SIGN_IN_ENABLED')) {
+      expect(button, findsNothing);
+      return;
+    }
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(auth.linkCalls, [OAuthProvider.apple]);
+    expect(auth.signInCalls, isEmpty);
+  });
+
+  testWidgets('연결 콜백으로 같은 계정의 수단이 바뀌면 새 목록을 보여준다', (tester) async {
+    final auth = FakeAuthRepository();
+    final sessions = StreamController<Session?>();
+    addTearDown(sessions.close);
+    await pumpApp(
+      tester,
+      stage: AppStage.needsCouple,
+      location: '/settings/accounts',
+      auth: auth,
+      sessions: sessions.stream,
+    );
+    expect(find.text('Apple'), findsNothing);
+
+    auth.identityCount = 2;
+    sessions.add(
+      Session(
+        accessToken: 'test-token',
+        tokenType: 'bearer',
+        user: User(
+          id: 'me',
+          appMetadata: const {},
+          userMetadata: const {},
+          aud: 'authenticated',
+          createdAt: '2026-01-01',
+          identities: (await auth.identities()).valueOrThrow,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Apple 연결'), findsNothing);
   });
 
   testWidgets('커플이 없으면 초대 화면', (tester) async {
