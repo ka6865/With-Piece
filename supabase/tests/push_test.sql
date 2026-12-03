@@ -57,7 +57,8 @@ insert into photo_day_shares (couple_id, user_id, day, region_id) values
   ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b1', '2026-10-04', '32060');
 select is((select count(*)::int from private.push_outbox where kind = 'trips'), 0, '혼자 승인한 날은 알리지 않는다');
 insert into photo_day_shares (couple_id, user_id, day, region_id) values
-  ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b1', '2026-10-03', '32060'),
+  ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b1', '2026-10-03', '32060');
+insert into photo_day_shares (couple_id, user_id, day, region_id) values
   ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1', '2026-10-03', '32060');
 select is((select recipient_id from private.push_outbox where kind = 'trips'),
   '00000000-0000-0000-0000-0000000000b1'::uuid, '겹친 날이 생기면 먼저 승인한 상대에게 알린다');
